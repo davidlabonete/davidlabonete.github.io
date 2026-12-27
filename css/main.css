@@ -1,4 +1,7 @@
 
+/* bootstrap compatibility (restores the original UIkit defaults) */
+@import "bootstrap-compat.css";
+
 /* fonts */
 @import "fonts.css";
 

@@ -38,3 +38,288 @@ $(document).ready(function () {
     // Initialize the marquee
     startMarquee();
 });
+
+/*
+ * Replacements for the UIkit components the site used before moving to
+ * Bootstrap (Bootstrap's own JS isn't needed). Timings and easing match UIkit
+ * so the page behaves exactly as before.
+ */
+
+// Fade elements in when they scroll into view (was uk-scrollspy).
+// Every direct child of [data-scrollspy] fades in once, 200ms apart.
+(function () {
+    var DELAY = 200;
+
+    function wait(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    document.querySelectorAll('[data-scrollspy]').forEach(function (container) {
+        var items = Array.prototype.slice.call(container.children);
+        var queue = Promise.resolve();
+
+        if (!('IntersectionObserver' in window)) {
+            return;
+        }
+
+        items.forEach(function (item) { item.style.opacity = 0; });
+
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                var item = entry.target;
+                if (!entry.isIntersecting || item.dataset.inview) {
+                    return;
+                }
+                item.dataset.inview = 'queued';
+                observer.unobserve(item);
+
+                queue = queue.then(function () {
+                    return wait(DELAY);
+                }).then(function () {
+                    item.style.opacity = '';
+                    item.classList.add('animate-fade');
+                    item.addEventListener('animationend', function done(e) {
+                        if (e.target === item) {
+                            item.classList.remove('animate-fade');
+                            item.removeEventListener('animationend', done);
+                        }
+                    });
+                    item.dataset.inview = 'true';
+                });
+            });
+        }, { rootMargin: '-1px' });
+
+        items.forEach(function (item) { observer.observe(item); });
+    });
+})();
+
+// Smooth-scroll in-page links (was uk-scroll). Stops below any fixed header
+// covering the target, like UIkit did.
+(function () {
+    function coveringHeight(target) {
+        var rect = target.getBoundingClientRect();
+        var positions = rect.top ? [0, rect.top] : [0];
+        for (var p = 0; p < positions.length; p++) {
+            var cover = null;
+            var hits = document.elementsFromPoint(rect.left + rect.width / 2, positions[p]);
+            for (var i = 0; i < hits.length; i++) {
+                var el = hits[i];
+                if (!el.contains(target) &&
+                    getComputedStyle(el).position === 'fixed' &&
+                    stackLevel(target, el) < (parseFloat(getComputedStyle(el).zIndex) || 0) &&
+                    (!cover || cover.getBoundingClientRect().height < el.getBoundingClientRect().height)) {
+                    cover = el;
+                }
+            }
+            if (cover) {
+                return cover.getBoundingClientRect().height;
+            }
+        }
+        return 0;
+    }
+
+    // z-index of the outermost positioned ancestor of target that doesn't contain el
+    function stackLevel(target, el) {
+        var ancestors = [];
+        for (var node = target.parentElement; node; node = node.parentElement) {
+            ancestors.unshift(node);
+        }
+        for (var i = 0; i < ancestors.length; i++) {
+            if (!ancestors[i].contains(el) && getComputedStyle(ancestors[i]).position !== 'static') {
+                return parseFloat(getComputedStyle(ancestors[i]).zIndex) || 0;
+            }
+        }
+        return 0;
+    }
+
+    function docTop(target) {
+        return target.getBoundingClientRect().top + window.scrollY;
+    }
+
+    function scrollToTarget(target) {
+        var scroller = document.scrollingElement || document.documentElement;
+        var vv = window.visualViewport;
+        var viewportHeight = vv ? Math.round(vv.height * vv.scale) : window.innerHeight;
+        var maxScroll = scroller.scrollHeight - viewportHeight;
+        var start = scroller.scrollTop;
+        var top = Math.ceil(target.getBoundingClientRect().top + start);
+        top = Math.min(Math.max(top, 0), maxScroll);
+
+        var distance = top - start;
+        var duration = 40 * Math.pow(Math.abs(distance), 0.375);
+        var startTime = Date.now();
+        var targetTop = docTop(target);
+        var prev = 0;
+        var frames = 15;
+
+        return new Promise(function (resolve) {
+            (function step() {
+                var t = Math.min(Math.max((Date.now() - startTime) / duration, 0), 1);
+                var percent = 0.5 * (1 - Math.cos(Math.PI * t));
+                var diff = 0;
+                if (start + distance < maxScroll) {
+                    diff = docTop(target) - targetTop - coveringHeight(target);
+                }
+
+                scroller.style.scrollBehavior = 'auto';
+                scroller.scrollTop = start + (distance + diff) * percent;
+                scroller.style.scrollBehavior = '';
+
+                if (percent === 1 && (prev === diff || !frames--)) {
+                    resolve();
+                } else {
+                    prev = diff;
+                    requestAnimationFrame(step);
+                }
+            })();
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented) {
+            return;
+        }
+        var link = e.target.closest && e.target.closest('a[data-scroll]');
+        if (!link || link.origin !== location.origin || link.pathname !== location.pathname || link.search !== location.search) {
+            return;
+        }
+
+        var id = link.hash.slice(1);
+        try { id = decodeURIComponent(id); } catch (err) { /* keep raw */ }
+        var target = id ? document.getElementById(id) : document.documentElement;
+        if (!target) {
+            return;
+        }
+
+        e.preventDefault();
+        if (window.location.href !== link.href) {
+            window.history.pushState({}, '', link.href);
+        }
+
+        scrollToTarget(target).then(function () {
+            if (!target.matches('a[href], button, input, select, textarea, [tabindex]')) {
+                target.setAttribute('tabindex', '-1');
+                target.addEventListener('blur', function () { target.removeAttribute('tabindex'); }, { once: true });
+            }
+            target.focus({ preventScroll: true });
+        });
+    });
+})();
+
+// Skills slider: infinite loop, one slide per tick (was uk-slider with autoplay).
+(function () {
+    document.querySelectorAll('[data-slider]').forEach(function (slider) {
+        var list = slider.querySelector('.skills-slider-items');
+        var slides = Array.prototype.slice.call(list.children);
+        var interval = parseInt(slider.getAttribute('data-slider-interval'), 10) || 7000;
+        var index = 0;
+        var prevIndex = -1;
+        var animating = false;
+        var timer = null;
+
+        if (slides.length < 2) {
+            return;
+        }
+
+        function width(el) {
+            return el.getBoundingClientRect().width;
+        }
+
+        function leftOf(el) {
+            return el.getBoundingClientRect().left - list.getBoundingClientRect().left;
+        }
+
+        function maxLeft() {
+            var total = slides.reduce(function (sum, el) { return sum + width(el); }, 0);
+            return Math.max(0, total - width(list));
+        }
+
+        function setTranslate(x) {
+            list.style.transform = x ? 'translate3d(' + x + 'px, 0, 0)' : '';
+        }
+
+        // Slides before the outgoing one move to the end so the strip never runs out
+        function reorder() {
+            slides.forEach(function (slide, i) {
+                slide.style.order = prevIndex >= 0 && i < prevIndex ? 1 : '';
+            });
+        }
+
+        // Snap to the current slide (on resize)
+        function settle() {
+            if (animating || prevIndex < 0) {
+                return;
+            }
+            reorder();
+            setTranslate(-Math.min(leftOf(slides[index]), maxLeft()));
+        }
+
+        function next() {
+            if (animating || !slider.offsetWidth) {
+                return;
+            }
+            animating = true;
+
+            prevIndex = index;
+            index = (index + 1) % slides.length;
+
+            var avgWidth = slides.reduce(function (sum, el) { return sum + width(el); }, 0) / slides.length;
+            var duration = Math.round((0.5 * avgWidth + 300) * (width(slides[prevIndex]) / avgWidth));
+
+            reorder();
+
+            // Reset to the outgoing slide without animating
+            list.style.transitionProperty = 'none';
+            setTranslate(0);
+            void list.offsetHeight;
+
+            var to = Math.min(leftOf(slides[index]), maxLeft());
+            var finished = false;
+            function done() {
+                if (finished) {
+                    return;
+                }
+                finished = true;
+                clearTimeout(fallback);
+                list.removeEventListener('transitionend', onEnd);
+                list.style.transitionProperty = '';
+                list.style.transitionDuration = '';
+                list.style.transitionTimingFunction = '';
+                requestAnimationFrame(function () { animating = false; });
+            }
+            function onEnd(e) {
+                if (e.target === list) {
+                    done();
+                }
+            }
+            var fallback = setTimeout(done, duration);
+            list.addEventListener('transitionend', onEnd);
+
+            list.style.transitionProperty = 'transform';
+            list.style.transitionDuration = duration + 'ms';
+            list.style.transitionTimingFunction = 'ease';
+            setTranslate(-to);
+        }
+
+        function start() {
+            stop();
+            timer = setInterval(next, interval);
+        }
+
+        function stop() {
+            clearInterval(timer);
+        }
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+                stop();
+            } else {
+                start();
+            }
+        });
+
+        window.addEventListener('resize', settle);
+
+        start();
+    });
+})();

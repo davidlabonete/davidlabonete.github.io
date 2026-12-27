@@ -2,14 +2,14 @@
     background-color: #fff5f6;
 }
 
-.my-works .uk-grid > div a {
+.my-works .row > div a {
     display: block;
     padding-top: 100%;
     position: relative;
     overflow: hidden;
 }
 
-.my-works .uk-grid > div a:before {
+.my-works .row > div a:before {
     content: '';
     position: absolute;
     background-color: rgb(51,161,205,0.8);
@@ -22,11 +22,11 @@
     transition: all 0.5s;
 }
 
-.my-works .uk-grid > div a:hover:before {
+.my-works .row > div a:hover:before {
     opacity: 1;
 }
 
-.my-works .uk-grid > div a img {
+.my-works .row > div a img {
     position: absolute;
     margin: 0 auto;
     top: 50%;
@@ -38,7 +38,7 @@
     right: 0;
 }
 
-.my-works .uk-grid > div a p {
+.my-works .row > div a p {
     position: absolute;
     width: 100%;
     height: 100%;
@@ -54,7 +54,7 @@
     z-index: 1;
 }
 
-.my-works .uk-grid > div a p:before {
+.my-works .row > div a p:before {
     content: '';
     display: block;
     background: url(../img/icon-open-link.svg) no-repeat center;
@@ -63,13 +63,13 @@
     margin-right: 15px;
 }
 
-.my-works .uk-grid > div a:hover p {
+.my-works .row > div a:hover p {
     top: 0;
     opacity: 1;
 }
 
 @media screen and (max-width: 960px) {
-    .my-works .uk-grid > div a img {
+    .my-works .row > div a img {
         height: auto;
     }
 }
