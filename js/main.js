@@ -96,8 +96,20 @@ $(document).ready(function () {
 // Smooth-scroll in-page links (was uk-scroll). Stops below any fixed header
 // covering the target, like UIkit did.
 (function () {
-    function coveringHeight(target) {
+    // Where the element sits in the page flow, ignoring any sticky pinning
+    function layoutRect(target) {
+        if (getComputedStyle(target).position !== 'sticky') {
+            return target.getBoundingClientRect();
+        }
+        var inline = target.style.position;
+        target.style.position = 'static';
         var rect = target.getBoundingClientRect();
+        target.style.position = inline;
+        return rect;
+    }
+
+    function coveringHeight(target) {
+        var rect = layoutRect(target);
         var positions = rect.top ? [0, rect.top] : [0];
         for (var p = 0; p < positions.length; p++) {
             var cover = null;
@@ -133,7 +145,7 @@ $(document).ready(function () {
     }
 
     function docTop(target) {
-        return target.getBoundingClientRect().top + window.scrollY;
+        return layoutRect(target).top + window.scrollY;
     }
 
     function scrollToTarget(target) {
@@ -142,7 +154,7 @@ $(document).ready(function () {
         var viewportHeight = vv ? Math.round(vv.height * vv.scale) : window.innerHeight;
         var maxScroll = scroller.scrollHeight - viewportHeight;
         var start = scroller.scrollTop;
-        var top = Math.ceil(target.getBoundingClientRect().top + start);
+        var top = Math.ceil(layoutRect(target).top + start);
         top = Math.min(Math.max(top, 0), maxScroll);
 
         var distance = top - start;
@@ -204,6 +216,31 @@ $(document).ready(function () {
             target.focus({ preventScroll: true });
         });
     });
+})();
+
+
+// Stacked sections: a pinned section taller than the screen only pins once its
+// bottom is in view, so nothing is covered before it has been seen.
+(function () {
+    var pins = document.querySelectorAll('.stack-pin');
+    if (!pins.length) {
+        return;
+    }
+
+    function update() {
+        var viewport = window.innerHeight;
+        pins.forEach(function (section) {
+            section.style.top = Math.min(0, viewport - section.offsetHeight) + 'px';
+        });
+    }
+
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('load', update);
+    if ('ResizeObserver' in window) {
+        var observer = new ResizeObserver(update);
+        pins.forEach(function (section) { observer.observe(section); });
+    }
 })();
 
 // Skills slider: infinite loop, one slide per tick (was uk-slider with autoplay).

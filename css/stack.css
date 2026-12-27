@@ -1,0 +1,17 @@
+/*
+ * Stacked sections: each section pins as you scroll and the next one slides
+ * over it like a new page. Sticky offsets for sections taller than the
+ * viewport are set in js/main.js so their bottom is seen before being covered.
+ */
+.stack-section {
+    position: relative;
+}
+
+.stack-pin {
+    position: sticky;
+    top: 0;
+}
+
+.stack-section + .stack-section {
+    box-shadow: 0 -12px 24px -12px rgba(0, 0, 0, 0.15);
+}

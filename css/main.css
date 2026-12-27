@@ -23,5 +23,8 @@
 /* contact me */
 @import "contact-me.css";
 
+/* stacked sections */
+@import "stack.css";
+
 /* common */
 @import "common.css";
