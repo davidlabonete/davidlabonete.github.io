@@ -23,6 +23,12 @@
 /* contact me */
 @import "contact-me.css";
 
+/* about page */
+@import "about.css";
+
+/* projects page */
+@import "projects.css";
+
 /* stacked sections */
 @import "stack.css";
 

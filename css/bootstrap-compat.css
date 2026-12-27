@@ -129,12 +129,14 @@ img {
 
 @media (min-width: 640px) {
     .w-s-80 { width: 80%; }
+    .row-cols-s-2 > * { flex: 0 0 auto; width: 50%; }
     .row-cols-s-3 > * { flex: 0 0 auto; width: calc(100% / 3); }
     .d-s-block { display: block !important; }
 }
 
 @media (min-width: 960px) {
     .row-cols-m-3 > * { flex: 0 0 auto; width: calc(100% / 3); }
+    .row-cols-m-4 > * { flex: 0 0 auto; width: 25%; }
     .row-cols-m-5 > * { flex: 0 0 auto; width: 20%; }
 }
 

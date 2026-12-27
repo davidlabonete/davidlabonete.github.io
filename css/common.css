@@ -3,3 +3,20 @@
     animation-duration: .5s;
     animation-timing-function: linear;
 }
+
+/* Brand button (shared) */
+.btn-brand {
+    display: inline-block;
+    padding: 14px 32px;
+    font-weight: 700;
+    color: #fff;
+    background-color: #33a1cd;
+    border-radius: 999px;
+    transition: background-color 0.2s;
+}
+
+.btn-brand:hover {
+    color: #fff;
+    text-decoration: none;
+    background-color: #2788b0;
+}

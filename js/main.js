@@ -360,3 +360,51 @@ $(document).ready(function () {
         start();
     });
 })();
+
+/* Projects page: screenshot gallery in a <dialog> */
+(function () {
+    var dialog = document.querySelector('.gallery-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') {
+        return;
+    }
+
+    var title = dialog.querySelector('.gallery-title');
+    var visit = dialog.querySelector('.gallery-visit');
+    var body = dialog.querySelector('.gallery-body');
+    var opener = null;
+
+    document.querySelectorAll('button.project-preview').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var card = button.closest('.project-card');
+            var link = card.querySelector('.project-link');
+
+            title.textContent = card.querySelector('h3').textContent;
+            visit.href = link.href;
+            body.replaceChildren(card.querySelector('.project-shots').content.cloneNode(true));
+            body.scrollTop = 0;
+
+            opener = button;
+            document.documentElement.classList.add('gallery-open');
+            dialog.showModal();
+        });
+    });
+
+    dialog.querySelector('.gallery-close').addEventListener('click', function () {
+        dialog.close();
+    });
+
+    // click on the backdrop closes it
+    dialog.addEventListener('click', function (e) {
+        if (e.target === dialog) {
+            dialog.close();
+        }
+    });
+
+    dialog.addEventListener('close', function () {
+        document.documentElement.classList.remove('gallery-open');
+        body.replaceChildren();
+        if (opener) {
+            opener.focus();
+        }
+    });
+})();
