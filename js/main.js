@@ -408,3 +408,192 @@ $(document).ready(function () {
         }
     });
 })();
+
+/* Projects page: filter the More projects grid by category */
+(function () {
+    var buttons = document.querySelectorAll('.project-filter');
+    var cards = document.querySelectorAll('.project-grid .project-card');
+    var status = document.getElementById('filter-status');
+    if (!buttons.length || !cards.length) {
+        return;
+    }
+
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            var filter = button.getAttribute('data-filter');
+            var shown = 0;
+
+            buttons.forEach(function (b) {
+                var active = b === button;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+
+            cards.forEach(function (card) {
+                var cats = (card.getAttribute('data-cats') || '').split(' ');
+                var match = filter === 'all' || cats.indexOf(filter) !== -1;
+                card.hidden = !match;
+                if (match) {
+                    shown++;
+                }
+            });
+
+            if (status) {
+                status.textContent = shown + (shown === 1 ? ' project' : ' projects') + ' shown';
+            }
+        });
+    });
+})();
+
+/*
+ * Featured projects slider (Projects page).
+ * Wide screens: the section pins and vertical scroll drives the track sideways,
+ * with a slight 3D tilt on the cards either side of the centre.
+ * Small screens or reduced motion: a swipeable carousel (CSS scroll-snap).
+ */
+(function () {
+    var section = document.querySelector('.fx');
+    if (!section) {
+        return;
+    }
+
+    var viewport = section.querySelector('.fx-viewport');
+    var track = section.querySelector('.fx-track');
+    var slides = Array.prototype.slice.call(section.querySelectorAll('.fx-slide'));
+    var cards = slides.map(function (s) { return s.querySelector('.fx-card'); });
+    var current = section.querySelector('.fx-current');
+    var fill = section.querySelector('.fx-fill');
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var wide = window.matchMedia('(min-width: 960px)');
+    var pinned = false;
+    var distance = 0;
+    var ticking = false;
+    var activeIndex = -1;
+
+    // load the slide images before they slide into view
+    if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting) {
+                section.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
+                    img.loading = 'eager';
+                });
+                io.disconnect();
+            }
+        }, { rootMargin: '800px 0px' });
+        io.observe(section);
+    }
+
+    function pad(n) {
+        return (n < 10 ? '0' : '') + n;
+    }
+
+    function setActive(index, progress) {
+        slides.forEach(function (s, i) {
+            s.classList.toggle('is-active', i === index);
+        });
+        current.textContent = pad(index + 1);
+        fill.style.transform = 'scaleX(' + progress + ')';
+    }
+
+    function layout() {
+        pinned = wide.matches && !reduceMotion.matches;
+        section.classList.toggle('is-pinned', pinned);
+
+        var hint = section.querySelector('.fx-hint');
+        if (hint) {
+            hint.firstChild.nodeValue = (pinned ? 'Scroll' : 'Swipe') + ' to explore ';
+        }
+
+        if (!pinned) {
+            section.style.height = '';
+            track.style.transform = '';
+            track.style.paddingLeft = track.style.paddingRight = '';
+            cards.forEach(function (c) { c.style.transform = ''; });
+            onSwipe();
+            return;
+        }
+
+        // first and last slides end up centred
+        var side = Math.max(15, (window.innerWidth - slides[0].offsetWidth) / 2);
+        track.style.paddingLeft = track.style.paddingRight = side + 'px';
+        distance = Math.max(0, track.scrollWidth - window.innerWidth);
+        activeIndex = -1;
+        section.style.height = (window.innerHeight + distance) + 'px';
+        update();
+    }
+
+    function update() {
+        ticking = false;
+        if (!pinned) {
+            return;
+        }
+
+        // scroll position picks a slide; the track then glides (CSS transition)
+        // so the active card always comes to rest in the centre
+        var top = section.getBoundingClientRect().top;
+        var progress = distance ? Math.min(1, Math.max(0, -top / distance)) : 0;
+        var index = Math.round(progress * (slides.length - 1));
+        if (index === activeIndex) {
+            return;
+        }
+        activeIndex = index;
+
+        var shift = slides[index].offsetLeft - slides[0].offsetLeft;
+        track.style.transform = 'translate3d(' + (-shift) + 'px, 0, 0)';
+
+        slides.forEach(function (slide, i) {
+            var offset = i - index;
+            var tilt = Math.max(-18, Math.min(18, offset * -14));
+            var scale = offset === 0 ? 1 : 0.88;
+            cards[i].style.transform = 'rotateY(' + tilt + 'deg) scale(' + scale + ')';
+        });
+
+        setActive(index, slides.length > 1 ? index / (slides.length - 1) : 1);
+    }
+
+    function onSwipe() {
+        var max = viewport.scrollWidth - viewport.clientWidth;
+        var progress = max > 0 ? viewport.scrollLeft / max : 0;
+        var centre = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+        var nearest = 0;
+        var nearestGap = Infinity;
+        slides.forEach(function (slide, i) {
+            var r = slide.getBoundingClientRect();
+            var gap = Math.abs(r.left + r.width / 2 - centre);
+            if (gap < nearestGap) {
+                nearestGap = gap;
+                nearest = i;
+            }
+        });
+        setActive(nearest, progress);
+    }
+
+    window.addEventListener('scroll', function () {
+        if (pinned && !ticking) {
+            ticking = true;
+            window.requestAnimationFrame(update);
+        }
+    }, { passive: true });
+
+    viewport.addEventListener('scroll', function () {
+        if (!pinned) {
+            onSwipe();
+        }
+    }, { passive: true });
+
+    // keyboard users: bring a focused card to the centre
+    cards.forEach(function (card, i) {
+        card.addEventListener('focus', function () {
+            if (pinned && distance) {
+                var target = section.offsetTop + (slides.length > 1 ? (i / (slides.length - 1)) * distance : 0);
+                window.scrollTo(0, target);
+            }
+        });
+    });
+
+    window.addEventListener('resize', layout);
+    reduceMotion.addEventListener('change', layout);
+    wide.addEventListener('change', layout);
+    window.addEventListener('load', layout);
+    layout();
+})();
