@@ -597,3 +597,46 @@ $(document).ready(function () {
     window.addEventListener('load', layout);
     layout();
 })();
+
+// CV page: print button, and show any not-yet-faded content when printing
+(function () {
+    document.querySelectorAll('[data-print]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            window.print();
+        });
+    });
+
+    window.addEventListener('beforeprint', function () {
+        document.querySelectorAll('[data-scrollspy] > *').forEach(function (item) {
+            item.style.opacity = '';
+        });
+    });
+})();
+
+// Copy-to-clipboard buttons (contact email)
+(function () {
+    document.querySelectorAll('[data-copy]').forEach(function (button) {
+        var label = button.textContent;
+        var timer;
+
+        button.addEventListener('click', function () {
+            var text = button.getAttribute('data-copy');
+
+            function done(message) {
+                button.textContent = message;
+                clearTimeout(timer);
+                timer = setTimeout(function () { button.textContent = label; }, 2000);
+            }
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(function () {
+                    done('Copied!');
+                }, function () {
+                    window.location.href = 'mailto:' + text;
+                });
+            } else {
+                window.location.href = 'mailto:' + text;
+            }
+        });
+    });
+})();

@@ -26,6 +26,12 @@
 /* projects page */
 @import "projects.css";
 
+/* cv page */
+@import "cv.css";
+
+/* contact page */
+@import "contact.css";
+
 /* stacked sections */
 @import "stack.css";
 
