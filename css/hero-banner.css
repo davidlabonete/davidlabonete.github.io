@@ -1,9 +1,8 @@
 .hero-banner {
     position: relative;
     /* padding-top: 140px; */
-    height: calc(100vh - 80px);
+    min-height: max(600px, calc(100vh - 80px));
     background-color: #fff;
-    min-height: 600px;
 }
 
 /* .hero-banner::after {
@@ -18,7 +17,7 @@
     border-bottom-left-radius: 20px;
 } */
 
-.hero-banner .uk-container {
+.hero-banner .container {
     width: 1200px;
     z-index: 1;
 }
@@ -31,8 +30,94 @@
     border-radius: 20px;
 }
 
+/* Intro: text on the left, photo on the right */
+.hero-inner {
+    max-width: 880px;
+    margin: 0 auto 40px;
+}
+
+.hero-row {
+    --bs-gutter-x: 30px; /* must not exceed 2x the 15px mobile container padding */
+    --bs-gutter-y: 32px;
+}
+
+.hero-text {
+    text-align: center;
+}
+
+.hero-title {
+    font-size: 32px;
+    line-height: 1.25;
+    color: #1f2937;
+}
+
+.hero-intro {
+    color: #6b7280;
+    line-height: 1.7;
+}
+
+.hero-media {
+    order: -1; /* photo first on small screens */
+}
+
+.hero-photo {
+    max-width: 408px;
+    margin: 0 auto;
+    aspect-ratio: 1 / 1;
+    background-color: #dbf2fe;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.hero-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+}
+
+@media (min-width: 640px) {
+    .hero-photo {
+        max-width: 360px;
+    }
+}
+
+@media (min-width: 960px) {
+    .hero-row {
+        --bs-gutter-x: 48px;
+    }
+
+    .hero-row > * {
+        width: 50%;
+    }
+
+    .hero-text {
+        text-align: right;
+    }
+
+    .hero-title {
+        font-size: 40px;
+    }
+
+    .hero-media {
+        order: 0;
+    }
+
+    .hero-photo {
+        max-width: 408px;
+    }
+}
+
+@media (min-width: 1200px) {
+    .hero-inner {
+        margin-bottom: 70px;
+    }
+}
+
 @media screen and (max-width: 1200px) {
     .hero-banner {
         padding-top: 40px;
+        padding-bottom: 40px;
     }
 }

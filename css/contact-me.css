@@ -1,4 +1,4 @@
-.contact-me .uk-container > div {
+.contact-me .container > div {
     background: #e9f8ff;
     padding: 140px 50px;
     border-radius: 20px;
@@ -20,7 +20,7 @@
 }
 
 @media screen and (max-width: 1200px) {
-    .contact-me .uk-container > div {
+    .contact-me .container > div {
         padding: 70px 25px;
     }
 }

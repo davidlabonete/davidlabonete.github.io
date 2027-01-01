@@ -1,5 +1,35 @@
+.skills {
+    background-color: #fff;
+}
+
 .skills img {
     max-height: 100px;
     max-width: 170px;
     align-self: center;
+}
+
+/* Skills slider (driven by js/main.js) */
+.skills-slider {
+    overflow-x: hidden;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+    color: rgba(255, 255, 255, 0.7); /* light text, e.g. alt text if a logo fails to load */
+}
+
+.skills-slider-items {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    position: relative;
+    will-change: transform;
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+}
+
+.skills-slider-items > * {
+    flex: none !important;
+    box-sizing: border-box;
+    max-width: 100%;
+    position: relative;
 }

@@ -1,4 +1,7 @@
 
+/* bootstrap compatibility (restores the original UIkit defaults) */
+@import "bootstrap-compat.css";
+
 /* fonts */
 @import "fonts.css";
 
@@ -11,14 +14,26 @@
 /* hero banner */
 @import "hero-banner.css";
 
-/* skills */
-@import "skills.css";
-
 /* workss */
 @import "works.css";
 
 /* contact me */
 @import "contact-me.css";
+
+/* about page */
+@import "about.css";
+
+/* projects page */
+@import "projects.css";
+
+/* cv page */
+@import "cv.css";
+
+/* contact page */
+@import "contact.css";
+
+/* stacked sections */
+@import "stack.css";
 
 /* common */
 @import "common.css";
